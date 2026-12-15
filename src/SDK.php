@@ -67,6 +67,12 @@ class SDK
         'offline_map'             => true,
         'logs_requests'           => false,
         'language'                => false,
+
+        // HTTP timeouts in seconds. Guzzle defaults to 0 (wait forever), which lets a
+        // stalled TLS connection hang the calling process indefinitely.
+        'connect_timeout'         => 15,
+        'token_timeout'           => 60,
+        'request_timeout'         => 600,
     ];
 
     protected function __construct($tenant, $options)
@@ -94,10 +100,12 @@ class SDK
             $scope = "$this->base_uri/.default";
 
         $test = new Client([
-            'base_uri' => "https://login.microsoftonline.com/$this->tenant/oauth2/v2.0/token",
-            'headers'  => [
+            'base_uri'        => "https://login.microsoftonline.com/$this->tenant/oauth2/v2.0/token",
+            'headers'         => [
                 'Content-type' => 'application/x-www-form-urlencoded'
             ],
+            'connect_timeout' => $this->option('connect_timeout'),
+            'timeout'         => $this->option('token_timeout'),
         ]);
 
         $response = $test->post('',[
@@ -114,11 +122,13 @@ class SDK
         $this->token_expired = time() + ($reponse->expires_in - 10);
 
         $this->client = new Client([
-            'base_uri' => "https://api.businesscentral.dynamics.com/v2.0/$this->tenant/$this->environment/api/v2.0/",
-            'headers'  => [
+            'base_uri'        => "https://api.businesscentral.dynamics.com/v2.0/$this->tenant/$this->environment/api/v2.0/",
+            'headers'         => [
                 'User-Agent'    => 'Business Central SDK',
                 'Authorization' => "Bearer $this->token",
             ],
+            'connect_timeout' => $this->option('connect_timeout'),
+            'timeout'         => $this->option('request_timeout'),
         ]);
     }
 
